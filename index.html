@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5F99D8">
+<meta name="description" content="30개의 조합 중 오늘의 랜덤 씨피를 뽑아 보세요.">
+<title>내 운명의 씨피는 . . .</title>
+<style>
+@font-face{font-family:Pretendard;src:url("./fonts/PretendardVariable.woff2") format("woff2"),url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2");font-style:normal;font-weight:45 920;font-display:swap}
+:root{--accent:#5F99D8;--accent-ink:#346DA5;--accent-hover:#F1F7FD;--accent-active:#E7F0FA;--header-ink:#FFFFFF;--ink:#222;--font:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+main{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px max(24px,env(safe-area-inset-bottom));}
+.shell{width:100%;max-width:400px}
+.profile{border:1px solid var(--accent);margin:0;background:#fff}
+.profile-head{height:66px;background:var(--accent);color:var(--header-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+h2{font-size:22px;line-height:1.2;font-weight:750;margin:0}
+.members{font-size:13px;line-height:1.4;font-weight:500;margin:0}
+.photo{display:block;width:100%;height:auto;margin:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+button{font:inherit;cursor:pointer;border-radius:2px;-webkit-tap-highlight-color:transparent}
+.action{height:44px;display:flex;align-items:center;justify-content:center;gap:7px;background:#fff;border:1px solid var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;padding:0 5px;white-space:nowrap}
+.action svg,.retry svg{width:15px;height:15px;flex:none}
+.action:hover{background:var(--accent-hover)}
+.action:active{background:var(--accent-active)}
+button:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}
+button:disabled{opacity:.5;cursor:wait}
+.retry{display:flex;align-items:center;justify-content:center;gap:6px;margin:9px auto 0;padding:10px 16px;border:0;background:transparent;color:#777;font-size:13px}
+.retry:hover{color:var(--accent-ink)}
+.message{font-size:12px;color:#555;text-align:center;margin:8px 0 0;line-height:1.5}
+.message:empty{display:none}
+@media(max-width:350px){.action{font-size:12px;gap:5px}}
+
+/* Minimal title and four-dot reveal */
+.page-title{margin:3px 0 19px;color:#000;font-family:var(--font);font-weight:600;font-size:clamp(18.9px,6.02vw,25.2px);line-height:1.2;text-align:center;white-space:nowrap;letter-spacing:-.025em;transform:scaleX(.7);transform-origin:center}
+.stage{position:relative;min-height:calc(min(100vw - 32px,400px) + 150px)}
+.result{opacity:1;visibility:visible;transition:opacity .22s ease-out}
+.stage.is-loading .result{opacity:0;visibility:hidden;pointer-events:none;transition:none}
+.loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;visibility:hidden;opacity:0}
+.stage.is-loading .loader{visibility:visible;opacity:1}
+.loader span{width:7px;height:7px;background:#222;border-radius:50%;animation:dot-wave 1s ease-in-out infinite;opacity:.25}
+.loader span:nth-child(2){animation-delay:.12s}.loader span:nth-child(3){animation-delay:.24s}.loader span:nth-child(4){animation-delay:.36s}
+@keyframes dot-wave{0%,65%,100%{transform:translateY(0);opacity:.25}30%{transform:translateY(-5px);opacity:1}}
+.stage.is-error .profile,.stage.is-error .actions{display:none}
+@media(prefers-reduced-motion:reduce){.loader span{animation:none;opacity:.65}.result{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="shell" aria-label="랜덤 씨피">
+<h1 class="page-title">내 운명의 씨피는 . . .</h1>
+<div class="stage is-loading" id="stage" aria-busy="true">
+<div class="loader" role="status" aria-label="씨피 추첨 중"><span></span><span></span><span></span><span></span></div>
+<div class="result" id="result" inert>
+<article class="profile" aria-live="polite">
+<header class="profile-head"><h2 id="pair-name"></h2><p class="members" id="members"></p></header>
+<img class="photo" id="photo" alt="" decoding="async">
+</article>
+<div class="actions">
+<button class="action" id="share" type="button">X로 테스트 공유하기</button>
+<button class="action" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>이미지 저장하기</button>
+</div>
+<button class="retry" id="retry" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.9-4L20 8M4 16l2.6 3A7 7 0 0 0 18.5 15"/></svg>다시 하기</button>
+<p class="message" id="message" role="status"></p>
+</div>
+</div>
+</section>
+</main>
+<script>
+"use strict";
+const pairs=[{"name":"닏도","first":"신유","second":"도훈","src":"photos/01.jpg"},{"name":"닏재","first":"신유","second":"영재","src":"photos/02.jpg"},{"name":"닏한","first":"신유","second":"한진","src":"photos/03.jpg"},{"name":"닏훈","first":"신유","second":"지훈","src":"photos/04.jpg"},{"name":"닏경","first":"신유","second":"경민","src":"photos/05.jpg"},{"name":"도닏","first":"도훈","second":"신유","src":"photos/06.jpg"},{"name":"돟재","first":"도훈","second":"영재","src":"photos/07.jpg"},{"name":"돟한","first":"도훈","second":"한진","src":"photos/08.jpg"},{"name":"돟햎","first":"도훈","second":"지훈","src":"photos/09.jpg"},{"name":"돟탱","first":"도훈","second":"경민","src":"photos/10.jpg"},{"name":"재닏","first":"영재","second":"신유","src":"photos/11.jpg"},{"name":"재돟","first":"영재","second":"도훈","src":"photos/12.jpg"},{"name":"재쩐","first":"영재","second":"한진","src":"photos/13.jpg"},{"name":"영햎","first":"영재","second":"지훈","src":"photos/14.jpg"},{"name":"영밐","first":"영재","second":"경민","src":"photos/15.jpg"},{"name":"한닏","first":"한진","second":"신유","src":"photos/16.jpg"},{"name":"한돟","first":"한진","second":"도훈","src":"photos/17.jpg"},{"name":"핝재","first":"한진","second":"영재","src":"photos/18.jpg"},{"name":"한햎","first":"한진","second":"지훈","src":"photos/19.jpg"},{"name":"핝갱","first":"한진","second":"경민","src":"photos/20.jpg"},{"name":"햎닏","first":"지훈","second":"신유","src":"photos/21.jpg"},{"name":"햎도","first":"지훈","second":"도훈","src":"photos/22.jpg"},{"name":"햎재","first":"지훈","second":"영재","src":"photos/23.jpg"},{"name":"훈쩐","first":"지훈","second":"한진","src":"photos/24.jpg"},{"name":"훈갱","first":"지훈","second":"경민","src":"photos/25.jpg"},{"name":"경닏","first":"경민","second":"신유","src":"photos/26.jpg"},{"name":"경돟","first":"경민","second":"도훈","src":"photos/27.jpg"},{"name":"경째","first":"경민","second":"영재","src":"photos/28.jpg"},{"name":"경쩐","first":"경민","second":"한진","src":"photos/29.jpg"},{"name":"경햎","first":"경민","second":"지훈","src":"photos/30.jpg"}];
+const palette={"신유":{"color":"#5F99D8","ink":"#346DA5","hover":"#F1F7FD","active":"#E7F0FA","head":"#FFFFFF"},"도훈":{"color":"#F0B6D3","ink":"#9A4166","hover":"#FFF5FA","active":"#FBE6F1","head":"#FFFFFF"},"영재":{"color":"#F1C74F","ink":"#80601B","hover":"#FFFBEC","active":"#FBF2D2","head":"#FFFFFF"},"한진":{"color":"#9985CF","ink":"#66539D","hover":"#F7F4FD","active":"#EDE7FA","head":"#FFFFFF"},"지훈":{"color":"#83CABC","ink":"#286E62","hover":"#F1FBF8","active":"#E0F4EF","head":"#FFFFFF"},"경민":{"color":"#F0B184","ink":"#99532B","hover":"#FFF7F0","active":"#FCEBDD","head":"#FFFFFF"}};
+const $=id=>document.getElementById(id);
+function applyTheme(pair){
+  const t=palette[pair.first];
+  const style=document.documentElement.style;
+  for(const [key,value] of Object.entries({"--accent":t.color,"--accent-ink":t.ink,"--accent-hover":t.hover,"--accent-active":t.active,"--header-ink":t.head}))style.setProperty(key,value);
+  document.querySelector('meta[name="theme-color"]').content=t.color;
+}
+const img=$("photo"), save=$("save"), share=$("share"), retry=$("retry"), msg=$("message");
+const stage=$("stage"), result=$("result");
+let current=null, revision=0;
+async function draw(){
+  const token=++revision;
+  const pair=pairs[Math.floor(Math.random()*pairs.length)];
+  current=null;
+  stage.classList.remove("is-error");
+  stage.classList.add("is-loading");
+  stage.setAttribute("aria-busy","true");
+  result.inert=true;
+  save.disabled=true;share.disabled=true;retry.disabled=true;
+  msg.textContent="";
+  const delay=new Promise(resolve=>setTimeout(resolve,2200));
+  $("pair-name").textContent=pair.name;
+  $("members").textContent=pair.first+" × "+pair.second;
+  img.alt=pair.name+" ("+pair.first+" × "+pair.second+") 사진";
+  img.src=pair.src;
+  const loaded=await img.decode().then(()=>true,()=>false);
+  await delay;
+  if(token!==revision)return;
+  if(loaded){applyTheme(pair);current=pair;save.disabled=false;share.disabled=false;}
+  else{stage.classList.add("is-error");msg.textContent="사진을 불러오지 못했습니다. 다시 시도해 주세요.";}
+  stage.classList.remove("is-loading");
+  stage.setAttribute("aria-busy","false");
+  result.inert=false;
+  retry.disabled=false;
+}
+share.addEventListener("click",()=>{
+  if(!current||share.disabled)return;
+  let text="💏 내 운명의 씨피는 . . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️";
+  if(/^https?:$/.test(location.protocol)&&!["localhost","127.0.0.1","[::1]"].includes(location.hostname)){
+    const page=new URL(location.href);page.hash="";page.search="";
+    text+="\n"+page.href;
+  }
+  const url=new URL("https://twitter.com/intent/tweet");
+  url.searchParams.set("text",text);
+  window.open(url.href,"_blank","noopener,noreferrer");
+});
+retry.addEventListener("click",draw);
+save.addEventListener("click",async()=>{
+  if(!current||save.disabled)return;
+  const pair=current;
+  save.disabled=true;retry.disabled=true;msg.textContent="";
+  try{
+    await img.decode();
+    if(document.fonts){
+      await Promise.allSettled([document.fonts.load('600 24px Pretendard', document.querySelector(".page-title").textContent),document.fonts.load('750 22px Pretendard',pair.name),document.fonts.load('500 13px Pretendard',pair.first+" × "+pair.second)]);
+      await document.fonts.ready;
+    }
+    // Export the full heading and profile on a white canvas, excluding controls.
+    const width=1080, margin=54, cardWidth=width-margin*2;
+    const profile=document.querySelector(".profile"), title=document.querySelector(".page-title");
+    const titleStyle=getComputedStyle(title), scale=cardWidth/profile.getBoundingClientRect().width;
+    const titleHeight=Math.round(title.getBoundingClientRect().height*scale);
+    const titleGap=Math.round(parseFloat(titleStyle.marginBottom)*scale);
+    const titleOffset=Math.round(parseFloat(titleStyle.marginTop)*scale);
+    const edge=Math.max(1,Math.round(scale)), inner=cardWidth-edge*2;
+    const header=Math.round(document.querySelector(".profile-head").getBoundingClientRect().height*scale);
+    const height=Math.round(inner*img.naturalHeight/img.naturalWidth);
+    const cardTop=margin+titleOffset+titleHeight+titleGap;
+    const canvas=document.createElement("canvas");
+    canvas.width=width;canvas.height=cardTop+edge*2+header+height+margin;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    const font=getComputedStyle(document.body).fontFamily;
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.save();
+    ctx.translate(width/2,margin+titleOffset+titleHeight/2);
+    ctx.scale(.7,1);
+    ctx.fillStyle="#000";
+    ctx.font="600 "+(parseFloat(titleStyle.fontSize)*scale)+"px "+font;
+    if("letterSpacing" in ctx)ctx.letterSpacing=(parseFloat(titleStyle.letterSpacing)*scale||0)+"px";
+    ctx.fillText(title.textContent,0,0);
+    ctx.restore();
+    ctx.fillStyle=palette[pair.first].color;ctx.fillRect(margin,cardTop,cardWidth,edge*2+header+height);
+    ctx.drawImage(img,margin+edge,cardTop+edge+header,inner,height);
+    ctx.fillStyle=palette[pair.first].head;
+    ctx.font="750 "+Math.round(22*scale)+"px "+font;
+    ctx.fillText(pair.name,width/2,cardTop+edge+header*.36);
+    ctx.font="500 "+Math.round(13*scale)+"px "+font;
+    ctx.fillText(pair.first+" × "+pair.second,width/2,cardTop+edge+header*.72);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("PNG")), "image/png"));
+    const file=new File([blob],pair.name+".png",{type:"image/png"});
+    // On mobile, a native share sheet can offer Save Image / Save to Files.
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});return;}catch(e){if(e.name==="AbortError")return;}
+    }
+    const link=document.createElement("a"), objectURL=URL.createObjectURL(blob);
+    link.href=objectURL;link.download=file.name;document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectURL),30000);
+  }catch(e){msg.textContent="이미지를 저장하지 못했습니다. 다시 시도해 주세요.";}
+  finally{save.disabled=false;retry.disabled=false;}
+});
+draw();
+</script>
+</body>
+</html>
