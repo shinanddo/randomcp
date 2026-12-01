@@ -155,9 +155,9 @@ function isMobileOrInApp(){
   return /Android|iPhone|iPad|iPod|Mobile|Twitter|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 function showSavePanel(pair){
-  const url=pair.src.replace(/^photos\//,"results/").replace(/\.jpg$/i,".png");
+  const url=pair.src.replace(/^photos\//,"results/").replace(/\.jpg$/i,".jpg");
   $("save-direct").href=url;
-  $("save-direct").download=pair.name+".png";
+  $("save-direct").download=pair.name+".jpg";
   $("save-open").href=url;
   savePreview.alt=pair.name+" 결과 이미지";
   savePreview.src=url;
