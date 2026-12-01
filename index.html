@@ -106,9 +106,11 @@ function applyTheme(pair){
 const img=$("photo"), save=$("save"), share=$("share"), retry=$("retry"), msg=$("message");
 const stage=$("stage"), result=$("result");
 let current=null, revision=0;
-// Keep the result when the in-app browser opens the current URL externally.
+// Preserve the result on external navigation, but draw again on reload.
 const initialResult=new URL(location.href).searchParams.get("r");
-let initialIndex=/^(?:[1-9]|[12][0-9]|30)$/.test(initialResult||"")?Number(initialResult)-1:-1;
+const navigationEntry=window.performance?.getEntriesByType?.("navigation")?.[0];
+const isReload=navigationEntry ? navigationEntry.type==="reload" : window.performance?.navigation?.type===1;
+let initialIndex=!isReload&&/^(?:[1-9]|[12][0-9]|30)$/.test(initialResult||"")?Number(initialResult)-1:-1;
 function rememberResult(pair){
   const page=new URL(location.href);
   page.searchParams.set("r",String(pairs.indexOf(pair)+1));
@@ -155,7 +157,7 @@ function isMobileOrInApp(){
   return /Android|iPhone|iPad|iPod|Mobile|Twitter|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 function showSavePanel(pair){
-  const url=pair.src.replace(/^photos\//,"results/").replace(/\.jpg$/i,".jpg");
+  const url=pair.src.replace(/^photos\//, "./");
   $("save-direct").href=url;
   $("save-direct").download=pair.name+".jpg";
   $("save-open").href=url;
