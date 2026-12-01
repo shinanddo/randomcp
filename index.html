@@ -8,6 +8,7 @@
 <title>내 운명의 씨피는 . . .</title>
 <style>
 @font-face{font-family:Pretendard;src:url("./fonts/PretendardVariable.woff2") format("woff2"),url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2");font-style:normal;font-weight:45 920;font-display:swap}
+@font-face{font-family:Pretendard;src:url("./fonts/Pretendard-SemiBold.otf") format("opentype"),url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
 :root{--accent:#5F99D8;--accent-ink:#346DA5;--accent-hover:#F1F7FD;--accent-active:#E7F0FA;--header-ink:#FFFFFF;--ink:#222;--font:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
@@ -61,7 +62,7 @@ button:disabled{opacity:.5;cursor:wait}
 <button class="action" id="share" type="button">X로 테스트 공유하기</button>
 <button class="action" id="save" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>이미지 저장하기</button>
 </div>
-<button class="retry" id="retry" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.9-4L20 8M4 16l2.6 3A7 7 0 0 0 18.5 15"/></svg>다시 하기</button>
+<button class="retry" id="retry" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg>다시 하기</button>
 <p class="message" id="message" role="status"></p>
 </div>
 </div>
@@ -70,7 +71,7 @@ button:disabled{opacity:.5;cursor:wait}
 <script>
 "use strict";
 const pairs=[{"name":"닏도","first":"신유","second":"도훈","src":"photos/01.jpg"},{"name":"닏재","first":"신유","second":"영재","src":"photos/02.jpg"},{"name":"닏한","first":"신유","second":"한진","src":"photos/03.jpg"},{"name":"닏훈","first":"신유","second":"지훈","src":"photos/04.jpg"},{"name":"닏경","first":"신유","second":"경민","src":"photos/05.jpg"},{"name":"도닏","first":"도훈","second":"신유","src":"photos/06.jpg"},{"name":"돟재","first":"도훈","second":"영재","src":"photos/07.jpg"},{"name":"돟한","first":"도훈","second":"한진","src":"photos/08.jpg"},{"name":"돟햎","first":"도훈","second":"지훈","src":"photos/09.jpg"},{"name":"돟탱","first":"도훈","second":"경민","src":"photos/10.jpg"},{"name":"재닏","first":"영재","second":"신유","src":"photos/11.jpg"},{"name":"재돟","first":"영재","second":"도훈","src":"photos/12.jpg"},{"name":"재쩐","first":"영재","second":"한진","src":"photos/13.jpg"},{"name":"영햎","first":"영재","second":"지훈","src":"photos/14.jpg"},{"name":"영밐","first":"영재","second":"경민","src":"photos/15.jpg"},{"name":"한닏","first":"한진","second":"신유","src":"photos/16.jpg"},{"name":"한돟","first":"한진","second":"도훈","src":"photos/17.jpg"},{"name":"핝재","first":"한진","second":"영재","src":"photos/18.jpg"},{"name":"한햎","first":"한진","second":"지훈","src":"photos/19.jpg"},{"name":"핝갱","first":"한진","second":"경민","src":"photos/20.jpg"},{"name":"햎닏","first":"지훈","second":"신유","src":"photos/21.jpg"},{"name":"햎도","first":"지훈","second":"도훈","src":"photos/22.jpg"},{"name":"햎재","first":"지훈","second":"영재","src":"photos/23.jpg"},{"name":"훈쩐","first":"지훈","second":"한진","src":"photos/24.jpg"},{"name":"훈갱","first":"지훈","second":"경민","src":"photos/25.jpg"},{"name":"경닏","first":"경민","second":"신유","src":"photos/26.jpg"},{"name":"경돟","first":"경민","second":"도훈","src":"photos/27.jpg"},{"name":"경째","first":"경민","second":"영재","src":"photos/28.jpg"},{"name":"경쩐","first":"경민","second":"한진","src":"photos/29.jpg"},{"name":"경햎","first":"경민","second":"지훈","src":"photos/30.jpg"}];
-const palette={"신유":{"color":"#5F99D8","ink":"#346DA5","hover":"#F1F7FD","active":"#E7F0FA","head":"#FFFFFF"},"도훈":{"color":"#F0B6D3","ink":"#9A4166","hover":"#FFF5FA","active":"#FBE6F1","head":"#FFFFFF"},"영재":{"color":"#F1C74F","ink":"#80601B","hover":"#FFFBEC","active":"#FBF2D2","head":"#FFFFFF"},"한진":{"color":"#9985CF","ink":"#66539D","hover":"#F7F4FD","active":"#EDE7FA","head":"#FFFFFF"},"지훈":{"color":"#83CABC","ink":"#286E62","hover":"#F1FBF8","active":"#E0F4EF","head":"#FFFFFF"},"경민":{"color":"#F0B184","ink":"#99532B","hover":"#FFF7F0","active":"#FCEBDD","head":"#FFFFFF"}};
+const palette={"신유":{"color":"#5F99D8","ink":"#346DA5","hover":"#F1F7FD","active":"#E7F0FA","head":"#FFFFFF","heart":"🩵"},"도훈":{"color":"#F0B6D3","ink":"#9A4166","hover":"#FFF5FA","active":"#FBE6F1","head":"#FFFFFF","heart":"🩷"},"영재":{"color":"#F1C74F","ink":"#80601B","hover":"#FFFBEC","active":"#FBF2D2","head":"#FFFFFF","heart":"💛"},"한진":{"color":"#9985CF","ink":"#66539D","hover":"#F7F4FD","active":"#EDE7FA","head":"#FFFFFF","heart":"💜"},"지훈":{"color":"#83CABC","ink":"#286E62","hover":"#F1FBF8","active":"#E0F4EF","head":"#FFFFFF","heart":"💚"},"경민":{"color":"#F0B184","ink":"#99532B","hover":"#FFF7F0","active":"#FCEBDD","head":"#FFFFFF","heart":"🧡"}};
 const $=id=>document.getElementById(id);
 function applyTheme(pair){
   const t=palette[pair.first];
@@ -91,7 +92,7 @@ async function draw(){
   result.inert=true;
   save.disabled=true;share.disabled=true;retry.disabled=true;
   msg.textContent="";
-  const delay=new Promise(resolve=>setTimeout(resolve,2200));
+  const delay=new Promise(resolve=>setTimeout(resolve,2000));
   $("pair-name").textContent=pair.name;
   $("members").textContent=pair.first+" × "+pair.second;
   img.alt=pair.name+" ("+pair.first+" × "+pair.second+") 사진";
@@ -108,11 +109,8 @@ async function draw(){
 }
 share.addEventListener("click",()=>{
   if(!current||share.disabled)return;
-  let text="💏 내 운명의 씨피는 . . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️";
-  if(/^https?:$/.test(location.protocol)&&!["localhost","127.0.0.1","[::1]"].includes(location.hostname)){
-    const page=new URL(location.href);page.hash="";page.search="";
-    text+="\n"+page.href;
-  }
+  const heart = palette[current.first].heart || "💏";
+  const text = heart+" 내 운명의 씨피는 . . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️\nhttps://randomcptest.vercel.app/";
   const url=new URL("https://twitter.com/intent/tweet");
   url.searchParams.set("text",text);
   window.open(url.href,"_blank","noopener,noreferrer");
