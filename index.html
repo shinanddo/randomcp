@@ -178,7 +178,7 @@ async function draw(){
 share.addEventListener("click",()=>{
   if(!current||share.disabled)return;
   const heart = palette[current.first].heart || "💏";
-  const text = heart+" 내 운명의 씨피는 . . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️\nhttps://randomcptest.vercel.app/";
+  const text = heart+" 내 운명의 씨피는 . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️\nhttps://randomcptest.vercel.app/";
   const url=new URL("https://twitter.com/intent/tweet");
   url.searchParams.set("text",text);
   window.open(url.href,"_blank","noopener,noreferrer");
