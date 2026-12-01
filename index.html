@@ -45,6 +45,20 @@ button:disabled{opacity:.5;cursor:wait}
 @keyframes dot-wave{0%,65%,100%{transform:translateY(0);opacity:.25}30%{transform:translateY(-5px);opacity:1}}
 .stage.is-error .profile,.stage.is-error .actions{display:none}
 @media(prefers-reduced-motion:reduce){.loader span{animation:none;opacity:.65}.result{transition:none}}
+
+/* Mobile saving: display a real same-origin image, not a generated blob. */
+.save-panel{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}
+.save-panel[hidden]{display:none}
+.save-sheet{background:#fff;max-width:430px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.save-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.save-sheet-top h2{font-size:15px;font-weight:600}
+.save-close{background:none;border:0;padding:4px 8px;font-size:24px;line-height:1;color:#444}
+.save-hint{font-size:13px;color:#333;line-height:1.55;text-align:center;margin:0}
+.save-preview{display:block;width:100%;max-height:55vh;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.save-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.save-links a{height:40px;text-decoration:none;white-space:normal;text-align:center}
+.save-note{font-size:12px;color:#777;text-align:center;line-height:1.5;margin:0}
+
 </style>
 </head>
 <body>
@@ -68,6 +82,16 @@ button:disabled{opacity:.5;cursor:wait}
 </div>
 </section>
 </main>
+<div class="save-panel" id="save-panel" role="dialog" aria-modal="true" aria-labelledby="save-heading" hidden>
+  <div class="save-sheet">
+    <div class="save-sheet-top"><h2 id="save-heading">이미지 저장하기</h2><button class="save-close" id="save-close" type="button" aria-label="닫기">×</button></div>
+    <p class="save-hint">아래 이미지를 길게 눌러 사진으로 저장해 주세요.</p>
+    <img class="save-preview" id="save-preview" alt="씨피 결과 이미지" draggable="false">
+    <div class="save-links"><a class="action" id="save-direct" href="#" download>파일 다운로드</a><a class="action" id="save-open" href="#">이미지 직접 열기</a></div>
+    <p class="save-note">저장이 안 되면 앱 메뉴에서 Safari 또는 Chrome으로 열어 주세요. 같은 결과가 유지됩니다. 이미지 직접 열기 후 외부 브라우저에서 저장할 수도 있습니다.</p>
+  </div>
+</div>
+
 <script>
 "use strict";
 const pairs=[{"name":"닏도","first":"신유","second":"도훈","src":"photos/01.jpg"},{"name":"닏재","first":"신유","second":"영재","src":"photos/02.jpg"},{"name":"닏한","first":"신유","second":"한진","src":"photos/03.jpg"},{"name":"닏훈","first":"신유","second":"지훈","src":"photos/04.jpg"},{"name":"닏경","first":"신유","second":"경민","src":"photos/05.jpg"},{"name":"도닏","first":"도훈","second":"신유","src":"photos/06.jpg"},{"name":"돟재","first":"도훈","second":"영재","src":"photos/07.jpg"},{"name":"돟한","first":"도훈","second":"한진","src":"photos/08.jpg"},{"name":"돟햎","first":"도훈","second":"지훈","src":"photos/09.jpg"},{"name":"돟탱","first":"도훈","second":"경민","src":"photos/10.jpg"},{"name":"재닏","first":"영재","second":"신유","src":"photos/11.jpg"},{"name":"재돟","first":"영재","second":"도훈","src":"photos/12.jpg"},{"name":"재쩐","first":"영재","second":"한진","src":"photos/13.jpg"},{"name":"영햎","first":"영재","second":"지훈","src":"photos/14.jpg"},{"name":"영밐","first":"영재","second":"경민","src":"photos/15.jpg"},{"name":"한닏","first":"한진","second":"신유","src":"photos/16.jpg"},{"name":"한돟","first":"한진","second":"도훈","src":"photos/17.jpg"},{"name":"핝재","first":"한진","second":"영재","src":"photos/18.jpg"},{"name":"한햎","first":"한진","second":"지훈","src":"photos/19.jpg"},{"name":"핝갱","first":"한진","second":"경민","src":"photos/20.jpg"},{"name":"햎닏","first":"지훈","second":"신유","src":"photos/21.jpg"},{"name":"햎도","first":"지훈","second":"도훈","src":"photos/22.jpg"},{"name":"햎재","first":"지훈","second":"영재","src":"photos/23.jpg"},{"name":"훈쩐","first":"지훈","second":"한진","src":"photos/24.jpg"},{"name":"훈갱","first":"지훈","second":"경민","src":"photos/25.jpg"},{"name":"경닏","first":"경민","second":"신유","src":"photos/26.jpg"},{"name":"경돟","first":"경민","second":"도훈","src":"photos/27.jpg"},{"name":"경째","first":"경민","second":"영재","src":"photos/28.jpg"},{"name":"경쩐","first":"경민","second":"한진","src":"photos/29.jpg"},{"name":"경햎","first":"경민","second":"지훈","src":"photos/30.jpg"}];
@@ -82,9 +106,18 @@ function applyTheme(pair){
 const img=$("photo"), save=$("save"), share=$("share"), retry=$("retry"), msg=$("message");
 const stage=$("stage"), result=$("result");
 let current=null, revision=0;
+// Keep the result when the in-app browser opens the current URL externally.
+const initialResult=new URL(location.href).searchParams.get("r");
+let initialIndex=/^(?:[1-9]|[12][0-9]|30)$/.test(initialResult||"")?Number(initialResult)-1:-1;
+function rememberResult(pair){
+  const page=new URL(location.href);
+  page.searchParams.set("r",String(pairs.indexOf(pair)+1));
+  try{history.replaceState(history.state,"",page.href);}catch(e){/* Some local/in-app contexts restrict history. */}
+}
 async function draw(){
   const token=++revision;
-  const pair=pairs[Math.floor(Math.random()*pairs.length)];
+  const pair=pairs[initialIndex>=0?initialIndex:Math.floor(Math.random()*pairs.length)];
+  initialIndex=-1;
   current=null;
   stage.classList.remove("is-error");
   stage.classList.add("is-loading");
@@ -100,7 +133,7 @@ async function draw(){
   const loaded=await img.decode().then(()=>true,()=>false);
   await delay;
   if(token!==revision)return;
-  if(loaded){applyTheme(pair);current=pair;save.disabled=false;share.disabled=false;}
+  if(loaded){applyTheme(pair);current=pair;rememberResult(pair);save.disabled=false;share.disabled=false;}
   else{stage.classList.add("is-error");msg.textContent="사진을 불러오지 못했습니다. 다시 시도해 주세요.";}
   stage.classList.remove("is-loading");
   stage.setAttribute("aria-busy","false");
@@ -110,15 +143,45 @@ async function draw(){
 share.addEventListener("click",()=>{
   if(!current||share.disabled)return;
   const heart = palette[current.first].heart || "💏";
-  const text = heart+" 내 운명의 씨피는 . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️\nhttps://randomcptest.vercel.app/";
+  const text = heart+" 내 운명의 씨피는 . . . [ "+current.name+" ]\n\n⬇️ 테스트 하러가기 ⬇️\nhttps://randomcptest.vercel.app/";
   const url=new URL("https://twitter.com/intent/tweet");
   url.searchParams.set("text",text);
   window.open(url.href,"_blank","noopener,noreferrer");
 });
 retry.addEventListener("click",draw);
+
+const savePanel=$("save-panel"), savePreview=$("save-preview"), saveClose=$("save-close");
+function isMobileOrInApp(){
+  return /Android|iPhone|iPad|iPod|Mobile|Twitter|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function showSavePanel(pair){
+  const url=pair.src.replace(/^photos\//,"results/").replace(/\.jpg$/i,".png");
+  $("save-direct").href=url;
+  $("save-direct").download=pair.name+".png";
+  $("save-open").href=url;
+  savePreview.alt=pair.name+" 결과 이미지";
+  savePreview.src=url;
+  savePanel.hidden=false;
+  document.body.style.overflow="hidden";
+  document.querySelector("main").inert=true;
+  saveClose.focus();
+}
+function closeSavePanel(){
+  savePanel.hidden=true;
+  document.body.style.overflow="";
+  document.querySelector("main").inert=false;
+  save.focus();
+}
+saveClose.addEventListener("click",closeSavePanel);
+savePanel.addEventListener("click",e=>{if(e.target===savePanel)closeSavePanel();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!savePanel.hidden)closeSavePanel();});
+savePreview.addEventListener("error",()=>{if(!savePanel.hidden)$("save-heading").textContent="이미지를 불러오지 못했습니다";});
+savePreview.addEventListener("load",()=>{$("save-heading").textContent="이미지 저장하기";});
+
 save.addEventListener("click",async()=>{
   if(!current||save.disabled)return;
   const pair=current;
+  if(isMobileOrInApp()){showSavePanel(pair);return;}
   save.disabled=true;retry.disabled=true;msg.textContent="";
   try{
     await img.decode();
@@ -167,7 +230,7 @@ save.addEventListener("click",async()=>{
     const link=document.createElement("a"), objectURL=URL.createObjectURL(blob);
     link.href=objectURL;link.download=file.name;document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(objectURL),30000);
-  }catch(e){msg.textContent="이미지를 저장하지 못했습니다. 다시 시도해 주세요.";}
+  }catch(e){showSavePanel(pair);}
   finally{save.disabled=false;retry.disabled=false;}
 });
 draw();
