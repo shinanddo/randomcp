@@ -69,6 +69,15 @@ body.is-image-view main{visibility:hidden}
 body.is-image-view .save-panel{background:#fff;align-items:flex-start;overflow-y:auto;padding:24px 16px max(24px,env(safe-area-inset-bottom))}
 body.is-image-view .save-sheet{max-width:430px;max-height:none;overflow:visible;margin:auto 0;padding:0;gap:12px}
 body.is-image-view .save-preview{width:100%;height:auto;max-height:62vh;max-height:62svh;object-fit:contain}
+/* Android opens a normal, screen-fitted HTML image page in the same tab. */
+body.is-android-image-view .save-panel{padding:16px 16px max(16px,env(safe-area-inset-bottom));align-items:flex-start}
+body.is-android-image-view .save-sheet{margin:auto 0;gap:12px}
+body.is-android-image-view .save-preview{width:100%;height:auto;max-height:65vh;max-height:65svh;object-fit:contain;object-position:center}
+body.is-android-image-view .save-links{grid-template-columns:1fr}
+body.is-android-image-view #save-open{display:none}
+body.is-android-image-view #save-view-link{display:none}
+body.is-android-image-view .save-note{font-size:12px}
+
 
 
 </style>
@@ -125,7 +134,10 @@ const pageParams=new URL(location.href).searchParams;
 const validResult=value=>/^(?:[1-9]|[12][0-9]|30)$/.test(value||"");
 const viewerIndex=validResult(pageParams.get("view"))?Number(pageParams.get("view"))-1:-1;
 const viewerMode=viewerIndex>=0;
-if(viewerMode)document.body.classList.add("is-image-view");
+if(viewerMode){
+  document.body.classList.add("is-image-view");
+  if(/Android/i.test(navigator.userAgent))document.body.classList.add("is-android-image-view");
+}
 const initialResult=pageParams.get("r");
 const navigationEntry=window.performance?.getEntriesByType?.("navigation")?.[0];
 const isReload=navigationEntry ? navigationEntry.type==="reload" : window.performance?.navigation?.type===1;
@@ -147,7 +159,7 @@ async function draw(){
   result.inert=true;
   save.disabled=true;share.disabled=true;retry.disabled=true;
   msg.textContent="";
-  const delay=new Promise(resolve=>setTimeout(resolve,2000));
+  const delay=new Promise(resolve=>setTimeout(resolve,viewerMode?0:2000));
   $("pair-name").textContent=pair.name;
   $("members").textContent=pair.first+" × "+pair.second;
   img.alt=pair.name+" ("+pair.first+" × "+pair.second+") 사진";
@@ -161,7 +173,7 @@ async function draw(){
   stage.setAttribute("aria-busy","false");
   result.inert=false;
   retry.disabled=false;
-  if(viewerMode){if(loaded)showSavePanel(pair);else{document.body.classList.remove("is-image-view");msg.textContent="사진을 불러오지 못했습니다. 저장 화면을 새로고침해 주세요.";}}
+  if(viewerMode){if(loaded)showSavePanel(pair);else{document.body.classList.remove("is-image-view","is-android-image-view");msg.textContent="사진을 불러오지 못했습니다. 저장 화면을 새로고침해 주세요.";}}
 }
 share.addEventListener("click",()=>{
   if(!current||share.disabled)return;
@@ -191,16 +203,7 @@ function resultURL(pair){
   return url.href;
 }
 const isAndroidDevice=/Android/i.test(navigator.userAgent);
-function openExternal(event){
-  if(!panelPair||!isAndroidDevice)return; // leave the working iOS image link unchanged
-  const url=viewerURL(panelPair);
-  if(!url.startsWith("https://"))return;
-  event.preventDefault();
-  $("save-note").textContent="외부 브라우저가 열리지 않으면 앱 메뉴의 브라우저로 열기를 사용하거나, 저장 링크를 복사해 Chrome 또는 Safari 주소창에 붙여넣어 주세요.";
-  $("save-address").hidden=false;
-  location.href="intent://"+url.slice(8)+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
-}
-$("save-open").addEventListener("click",openExternal);
+// Do not launch Android intent URLs: X may reject them even with Chrome installed.
 $("save-copy").addEventListener("click",async()=>{
   if(!panelPair)return;
   const url=viewerURL(panelPair),field=$("save-address");
@@ -224,7 +227,7 @@ async function showSavePanel(pair){
   const token=++panelRevision;
   clearPanelURL();panelPair=pair;
   const viewURL=viewerURL(pair);
-  $("save-open").href=viewURL;$("save-open").textContent=isAndroidDevice?"외부 브라우저로 열기":"이미지 직접 열기";$("save-view-link").href=viewURL;
+  $("save-open").href=viewURL;$("save-open").textContent=isAndroidDevice?"저장 화면 열기":"이미지 직접 열기";$("save-view-link").href=viewURL;
   $("save-view-link").hidden=viewerMode;
   $("save-address").value=viewURL;$("save-address").hidden=true;
   $("save-fallback").hidden=!isAndroidDevice;
@@ -255,11 +258,11 @@ async function showSavePanel(pair){
     await savePreview.decode();
     if(!active())return;
     $("save-direct").href=url;$("save-direct").download=pair.name+(generated?".png":".jpg");
-    // Android: responsive viewer via Chrome. Preserve working iOS raw image link.
+    // Preserve working iOS raw image link; Android stays on the responsive HTML viewer.
     if(!isAndroidDevice)$("save-open").href=url;
     $("save-heading").textContent="이미지 저장하기";
     $("save-hint").textContent="아래 이미지를 길게 눌러 사진으로 저장해 주세요.";
-    $("save-note").textContent=isAndroidDevice?"X 앱에서 저장이 안 되면 외부 브라우저로 열기를 눌러 주세요. 열리지 않으면 저장 링크를 복사해 Chrome 또는 삼성 인터넷에서 열어 주세요.":"저장이 안 되면 앱 메뉴에서 Safari 또는 Chrome으로 열어 주세요. 같은 결과가 유지됩니다.";
+    $("save-note").textContent=isAndroidDevice?"X 앱에서 저장이 안 되면 화면의 ⋮ 메뉴에서 외부 브라우저로 열어 주세요. 또는 저장 링크를 복사해 Chrome이나 삼성 인터넷에서 열어 주세요.":"저장이 안 되면 앱 메뉴에서 Safari 또는 Chrome으로 열어 주세요. 같은 결과가 유지됩니다.";
     savePreview.hidden=false;$("save-links").hidden=false;
   }catch(e){
     if(!active())return;
@@ -267,7 +270,7 @@ async function showSavePanel(pair){
     $("save-hint").textContent="창을 닫고 다시 시도해 주세요.";
     $("save-note").textContent="외부 브라우저에서 열어 다시 저장할 수도 있습니다.";
     $("save-links").hidden=false;$("save-direct").hidden=true;
-    $("save-fallback").hidden=false;$("save-open").textContent="외부 브라우저로 열기";
+    $("save-fallback").hidden=false;$("save-open").textContent="저장 화면 열기";
   }
 }
 function closeSavePanel(){
@@ -323,6 +326,7 @@ async function createResultBlob(pair){
 save.addEventListener("click",async()=>{
   if(!current||save.disabled)return;
   const pair=current;
+  if(isAndroidDevice){location.assign(viewerURL(pair));return;}
   if(isMobileOrInApp()){showSavePanel(pair);return;}
   save.disabled=true;retry.disabled=true;msg.textContent="";
   try{
