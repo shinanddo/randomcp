@@ -46,7 +46,30 @@ button:disabled{opacity:.5;cursor:wait}
 .stage.is-error .profile,.stage.is-error .actions{display:none}
 @media(prefers-reduced-motion:reduce){.loader span{animation:none;opacity:.65}.result{transition:none}}
 
-.message a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+/* Mobile saving: display a real same-origin image, not a generated blob. */
+.save-panel{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}
+.save-panel[hidden]{display:none}
+.save-sheet{background:#fff;max-width:430px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.save-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.save-sheet-top h2{font-size:15px;font-weight:600}
+.save-close{background:none;border:0;padding:4px 8px;font-size:24px;line-height:1;color:#444}
+.save-hint{font-size:13px;color:#333;line-height:1.55;text-align:center;margin:0}
+.save-preview{display:block;width:100%;max-height:55vh;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.save-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.save-preview[hidden],.save-links[hidden]{display:none}
+.save-links a{height:40px;text-decoration:none;white-space:normal;text-align:center}
+.save-note{font-size:12px;color:#777;text-align:center;line-height:1.5;margin:0}
+.save-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 12px}
+.save-fallback[hidden]{display:none}
+.save-fallback a,.save-fallback button{color:#555;font:inherit;font-size:12px;background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.save-address{width:100%;border:1px solid #ddd;border-radius:2px;padding:8px;font:inherit;font-size:12px;color:#555;background:#fff}
+.save-address[hidden],.save-links a[hidden],.save-fallback a[hidden]{display:none}
+/* A real, responsive HTML viewer instead of the in-app raw image viewer. */
+body.is-image-view main{visibility:hidden}
+body.is-image-view .save-panel{background:#fff;align-items:flex-start;overflow-y:auto;padding:24px 16px max(24px,env(safe-area-inset-bottom))}
+body.is-image-view .save-sheet{max-width:430px;max-height:none;overflow:visible;margin:auto 0;padding:0;gap:12px}
+body.is-image-view .save-preview{width:100%;height:auto;max-height:62vh;max-height:62svh;object-fit:contain}
+
 
 </style>
 </head>
@@ -71,6 +94,18 @@ button:disabled{opacity:.5;cursor:wait}
 </div>
 </section>
 </main>
+<div class="save-panel" id="save-panel" role="dialog" aria-modal="true" aria-labelledby="save-heading" hidden>
+  <div class="save-sheet">
+    <div class="save-sheet-top"><h2 id="save-heading">이미지 저장하기</h2><button class="save-close" id="save-close" type="button" aria-label="닫기">×</button></div>
+    <p class="save-hint" id="save-hint">아래 이미지를 길게 눌러 사진으로 저장해 주세요.</p>
+    <img class="save-preview" id="save-preview" alt="씨피 결과 이미지" draggable="false">
+    <div class="save-links" id="save-links"><a class="action" id="save-direct" href="#" download>파일 다운로드</a><a class="action" id="save-open" href="#">외부 브라우저로 열기</a></div>
+    <div class="save-fallback" id="save-fallback" hidden><a id="save-view-link" href="#">저장 화면 열기</a><button id="save-copy" type="button">저장 링크 복사</button></div>
+    <input class="save-address" id="save-address" type="url" aria-label="저장 전용 링크" readonly hidden>
+    <p class="save-note" id="save-note">저장이 안 되면 외부 브라우저에서 열어 주세요. 같은 결과가 유지됩니다.</p>
+  </div>
+</div>
+
 <script>
 "use strict";
 const pairs=[{"name":"닏도","first":"신유","second":"도훈","src":"photos/01.jpg"},{"name":"닏재","first":"신유","second":"영재","src":"photos/02.jpg"},{"name":"닏한","first":"신유","second":"한진","src":"photos/03.jpg"},{"name":"닏훈","first":"신유","second":"지훈","src":"photos/04.jpg"},{"name":"닏경","first":"신유","second":"경민","src":"photos/05.jpg"},{"name":"도닏","first":"도훈","second":"신유","src":"photos/06.jpg"},{"name":"돟재","first":"도훈","second":"영재","src":"photos/07.jpg"},{"name":"돟한","first":"도훈","second":"한진","src":"photos/08.jpg"},{"name":"돟햎","first":"도훈","second":"지훈","src":"photos/09.jpg"},{"name":"돟탱","first":"도훈","second":"경민","src":"photos/10.jpg"},{"name":"재닏","first":"영재","second":"신유","src":"photos/11.jpg"},{"name":"재돟","first":"영재","second":"도훈","src":"photos/12.jpg"},{"name":"재쩐","first":"영재","second":"한진","src":"photos/13.jpg"},{"name":"영햎","first":"영재","second":"지훈","src":"photos/14.jpg"},{"name":"영밐","first":"영재","second":"경민","src":"photos/15.jpg"},{"name":"한닏","first":"한진","second":"신유","src":"photos/16.jpg"},{"name":"한돟","first":"한진","second":"도훈","src":"photos/17.jpg"},{"name":"핝재","first":"한진","second":"영재","src":"photos/18.jpg"},{"name":"한햎","first":"한진","second":"지훈","src":"photos/19.jpg"},{"name":"핝갱","first":"한진","second":"경민","src":"photos/20.jpg"},{"name":"햎닏","first":"지훈","second":"신유","src":"photos/21.jpg"},{"name":"햎도","first":"지훈","second":"도훈","src":"photos/22.jpg"},{"name":"햎재","first":"지훈","second":"영재","src":"photos/23.jpg"},{"name":"훈쩐","first":"지훈","second":"한진","src":"photos/24.jpg"},{"name":"훈갱","first":"지훈","second":"경민","src":"photos/25.jpg"},{"name":"경닏","first":"경민","second":"신유","src":"photos/26.jpg"},{"name":"경돟","first":"경민","second":"도훈","src":"photos/27.jpg"},{"name":"경째","first":"경민","second":"영재","src":"photos/28.jpg"},{"name":"경쩐","first":"경민","second":"한진","src":"photos/29.jpg"},{"name":"경햎","first":"경민","second":"지훈","src":"photos/30.jpg"}];
@@ -86,11 +121,17 @@ const img=$("photo"), save=$("save"), share=$("share"), retry=$("retry"), msg=$(
 const stage=$("stage"), result=$("result");
 let current=null, revision=0;
 // Preserve the result on external navigation, but draw again on reload.
-const initialResult=new URL(location.href).searchParams.get("r");
+const pageParams=new URL(location.href).searchParams;
+const validResult=value=>/^(?:[1-9]|[12][0-9]|30)$/.test(value||"");
+const viewerIndex=validResult(pageParams.get("view"))?Number(pageParams.get("view"))-1:-1;
+const viewerMode=viewerIndex>=0;
+if(viewerMode)document.body.classList.add("is-image-view");
+const initialResult=pageParams.get("r");
 const navigationEntry=window.performance?.getEntriesByType?.("navigation")?.[0];
 const isReload=navigationEntry ? navigationEntry.type==="reload" : window.performance?.navigation?.type===1;
-let initialIndex=!isReload&&/^(?:[1-9]|[12][0-9]|30)$/.test(initialResult||"")?Number(initialResult)-1:-1;
+let initialIndex=viewerMode?viewerIndex:(!isReload&&validResult(initialResult)?Number(initialResult)-1:-1);
 function rememberResult(pair){
+  if(viewerMode)return;
   const page=new URL(location.href);
   page.searchParams.set("r",String(pairs.indexOf(pair)+1));
   try{history.replaceState(history.state,"",page.href);}catch(e){/* Some local/in-app contexts restrict history. */}
@@ -120,6 +161,7 @@ async function draw(){
   stage.setAttribute("aria-busy","false");
   result.inert=false;
   retry.disabled=false;
+  if(viewerMode){if(loaded)showSavePanel(pair);else{document.body.classList.remove("is-image-view");msg.textContent="사진을 불러오지 못했습니다. 저장 화면을 새로고침해 주세요.";}}
 }
 share.addEventListener("click",()=>{
   if(!current||share.disabled)return;
@@ -131,24 +173,111 @@ share.addEventListener("click",()=>{
 });
 retry.addEventListener("click",draw);
 
+const savePanel=$("save-panel"), savePreview=$("save-preview"), saveClose=$("save-close");
 function isMobileOrInApp(){
   return /Android|iPhone|iPad|iPod|Mobile|Twitter|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
+let panelRevision=0, panelObjectURL=null, panelPair=null;
+function viewerURL(pair){
+  const url=new URL(location.href);
+  url.search="";url.hash="";
+  url.searchParams.set("view",String(pairs.indexOf(pair)+1));
+  return url.href;
+}
 function resultURL(pair){
-  return new URL("./results/"+pair.src.split("/").pop(),location.href);
+  const url=new URL(location.href);
+  url.search="";url.hash="";
+  url.searchParams.set("r",String(pairs.indexOf(pair)+1));
+  return url.href;
 }
-function showSaveAlternative(pair){
-  const direct=document.createElement("a");
-  direct.href=resultURL(pair).href;
-  direct.textContent="이미지 직접 열기";
-  msg.replaceChildren(document.createTextNode("저장이 안 되면 "),direct,document.createTextNode(" 후 길게 눌러 저장하거나 외부 브라우저를 이용해 주세요."));
+const isAndroidDevice=/Android/i.test(navigator.userAgent);
+function openExternal(event){
+  if(!panelPair||!isAndroidDevice)return; // leave the working iOS image link unchanged
+  const url=viewerURL(panelPair);
+  if(!url.startsWith("https://"))return;
+  event.preventDefault();
+  $("save-note").textContent="외부 브라우저가 열리지 않으면 앱 메뉴의 브라우저로 열기를 사용하거나, 저장 링크를 복사해 Chrome 또는 Safari 주소창에 붙여넣어 주세요.";
+  $("save-address").hidden=false;
+  location.href="intent://"+url.slice(8)+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";
 }
-function downloadResultJPG(pair){
-  const url=resultURL(pair);url.searchParams.set("download","1");
-  const link=document.createElement("a");
-  link.href=url.href;link.download=pair.name+".jpg";
-  document.body.append(link);link.click();link.remove();
+$("save-open").addEventListener("click",openExternal);
+$("save-copy").addEventListener("click",async()=>{
+  if(!panelPair)return;
+  const url=viewerURL(panelPair),field=$("save-address");
+  field.value=url;field.hidden=false;
+  try{await navigator.clipboard.writeText(url);$("save-note").textContent="저장 링크를 복사했습니다. 외부 브라우저 주소창에 붙여넣어 주세요.";}
+  catch(e){field.focus();field.select();$("save-note").textContent="위 주소를 길게 눌러 복사한 뒤 외부 브라우저 주소창에 붙여넣어 주세요.";}
+});
+
+function clearPanelURL(){
+  if(panelObjectURL){URL.revokeObjectURL(panelObjectURL);panelObjectURL=null;}
 }
+function probeImage(url){
+  return new Promise((resolve,reject)=>{
+    const probe=new Image();
+    const timer=setTimeout(()=>finish(false),3000);
+    function finish(ok){clearTimeout(timer);probe.onload=probe.onerror=null;ok?resolve(url):reject(new Error("Image unavailable"));}
+    probe.onload=()=>finish(probe.naturalWidth>0);probe.onerror=()=>finish(false);probe.src=url;
+  });
+}
+async function showSavePanel(pair){
+  const token=++panelRevision;
+  clearPanelURL();panelPair=pair;
+  const viewURL=viewerURL(pair);
+  $("save-open").href=viewURL;$("save-open").textContent=isAndroidDevice?"외부 브라우저로 열기":"이미지 직접 열기";$("save-view-link").href=viewURL;
+  $("save-view-link").hidden=viewerMode;
+  $("save-address").value=viewURL;$("save-address").hidden=true;
+  $("save-fallback").hidden=!isAndroidDevice;
+  const fileName=pair.src.split("/").pop();
+  const active=()=>token===panelRevision&&!savePanel.hidden;
+  $("save-heading").textContent="이미지 준비 중…";
+  $("save-hint").textContent="결과 이미지를 준비하고 있습니다.";
+  $("save-note").textContent="";
+  $("save-links").hidden=true;$("save-direct").hidden=false;savePreview.hidden=true;
+  savePreview.removeAttribute("src");savePreview.alt=pair.name+" 결과 이미지";
+  savePanel.hidden=false;document.body.style.overflow="hidden";
+  document.querySelector("main").inert=true;saveClose.focus();
+  let url=null, generated=false;
+  // Try both deployment layouts; never mistake the original photo for the finished card.
+  for(const path of ["./"+fileName,"./results/"+fileName]){
+    if(!active())return;
+    try{url=await probeImage(new URL(path,location.href).href);break;}catch(e){}
+  }
+  if(!active())return;
+  try{
+    if(!url){
+      const blob=await createResultBlob(pair);
+      if(!active())return;
+      panelObjectURL=URL.createObjectURL(blob);url=panelObjectURL;generated=true;
+    }
+    if(!active())return;
+    savePreview.src=url;
+    await savePreview.decode();
+    if(!active())return;
+    $("save-direct").href=url;$("save-direct").download=pair.name+(generated?".png":".jpg");
+    // Android: responsive viewer via Chrome. Preserve working iOS raw image link.
+    if(!isAndroidDevice)$("save-open").href=url;
+    $("save-heading").textContent="이미지 저장하기";
+    $("save-hint").textContent="아래 이미지를 길게 눌러 사진으로 저장해 주세요.";
+    $("save-note").textContent=isAndroidDevice?"X 앱에서 저장이 안 되면 외부 브라우저로 열기를 눌러 주세요. 열리지 않으면 저장 링크를 복사해 Chrome 또는 삼성 인터넷에서 열어 주세요.":"저장이 안 되면 앱 메뉴에서 Safari 또는 Chrome으로 열어 주세요. 같은 결과가 유지됩니다.";
+    savePreview.hidden=false;$("save-links").hidden=false;
+  }catch(e){
+    if(!active())return;
+    $("save-heading").textContent="이미지를 준비하지 못했습니다";
+    $("save-hint").textContent="창을 닫고 다시 시도해 주세요.";
+    $("save-note").textContent="외부 브라우저에서 열어 다시 저장할 수도 있습니다.";
+    $("save-links").hidden=false;$("save-direct").hidden=true;
+    $("save-fallback").hidden=false;$("save-open").textContent="외부 브라우저로 열기";
+  }
+}
+function closeSavePanel(){
+  if(viewerMode&&panelPair){location.href=resultURL(panelPair);return;}
+  ++panelRevision;savePanel.hidden=true;savePreview.removeAttribute("src");clearPanelURL();
+  document.body.style.overflow="";document.querySelector("main").inert=false;save.focus();
+}
+saveClose.addEventListener("click",closeSavePanel);
+savePanel.addEventListener("click",e=>{if(e.target===savePanel)closeSavePanel();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!savePanel.hidden)closeSavePanel();});
 
 async function createResultBlob(pair){
     await img.decode();
@@ -194,7 +323,7 @@ async function createResultBlob(pair){
 save.addEventListener("click",async()=>{
   if(!current||save.disabled)return;
   const pair=current;
-  if(isMobileOrInApp()){showSaveAlternative(pair);downloadResultJPG(pair);return;}
+  if(isMobileOrInApp()){showSavePanel(pair);return;}
   save.disabled=true;retry.disabled=true;msg.textContent="";
   try{
     const blob=await createResultBlob(pair);
@@ -206,7 +335,7 @@ save.addEventListener("click",async()=>{
     const link=document.createElement("a"), objectURL=URL.createObjectURL(blob);
     link.href=objectURL;link.download=file.name;document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(objectURL),30000);
-  }catch(e){showSaveAlternative(pair);}
+  }catch(e){showSavePanel(pair);}
   finally{save.disabled=false;retry.disabled=false;}
 });
 draw();
